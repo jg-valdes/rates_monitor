@@ -52,3 +52,15 @@ def fetch_rates_and_send_all_alerts():
         result["failed"],
         result["total"],
     )
+
+
+def refresh_and_send_monthly_notice():
+    """Days 1-3 of each month: refresh rates, then send this month's payment estimate."""
+    from rates.services.monthly_notice import send_monthly_notice
+
+    logger.info("cron: monthly_notice start")
+    call_command("fetch_rates", days=3, no_alerts=True)
+    if send_monthly_notice():
+        logger.info("cron: monthly_notice sent")
+    else:
+        logger.warning("cron: monthly_notice not sent, Telegram is not configured")
