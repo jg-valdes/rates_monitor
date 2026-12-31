@@ -74,6 +74,13 @@ class TestFetchUsageSummary:
             with pytest.raises(OERError, match="Network error"):
                 fetch_usage_summary()
 
+    def test_network_error_does_not_expose_the_app_id(self):
+        error = requests.ConnectionError("failed: /api/usage.json?app_id=test-key-123")
+        with patch("rates.services.oer_usage.requests.get", side_effect=error):
+            with pytest.raises(OERError) as raised:
+                fetch_usage_summary()
+        assert "test-key-123" not in str(raised.value)
+
     def test_raises_on_http_error(self):
         with patch(
             "rates.services.oer_usage.requests.get",

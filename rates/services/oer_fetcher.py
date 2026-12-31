@@ -45,12 +45,17 @@ def _app_id() -> str:
     return app_id
 
 
+def network_error(exc: Exception) -> OERError:
+    """Wrap a requests error, hiding the app ID that its URL carries."""
+    return OERError(f"Network error: {exc}".replace(_app_id(), "***"))
+
+
 def _get(url: str) -> dict:
     """Issue a GET request to OER and return parsed JSON. Raises OERError on failure."""
     try:
         resp = requests.get(url, params={"app_id": _app_id(), "symbols": _SYMBOLS}, timeout=10)
     except requests.RequestException as exc:
-        raise OERError(f"Network error: {exc}") from exc
+        raise network_error(exc) from None
     record_request()
     if not resp.ok:
         if resp.status_code == 429:

@@ -2,6 +2,7 @@ import datetime
 
 import pytest
 from django.core import signing
+from django.core.cache import cache
 from django.test import Client
 
 from tests.factories import (
@@ -15,6 +16,12 @@ from tests.factories import (
 def disable_passcode(settings):
     """Ensure the passcode gate is off for all tests unless a test overrides it."""
     settings.ACCESS_PASSCODE = ""
+
+
+@pytest.fixture(autouse=True)
+def clear_cache():
+    """Login failures live in the cache; do not let them leak between tests."""
+    cache.clear()
 
 
 @pytest.fixture

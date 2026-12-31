@@ -29,7 +29,7 @@ Delivered capabilities include:
 - MA30/MA90, deviation, momentum, volatility, signal, and allocation guidance;
 - AwesomeAPI and optional Open Exchange Rates data sources;
 - local OER quota accounting, cooldowns, and weekend rate mirroring;
-- Telegram alerts and twice-daily weekday snapshots;
+- Telegram alerts, twice-daily weekday snapshots, and a monthly payment notice;
 - actual FX purchase history with weighted effective rates;
 - property plans with entry terms, monthly installments, yearly reinforcements,
   and keys payments;
@@ -75,10 +75,12 @@ rates/
     decision.py                 Signal and allocation engine
     cross_pair.py               Route comparison
     alerts.py                   Telegram delivery
+    monthly_notice.py           Monthly rates and payment estimate message
     cub_fetcher.py              Assisted CUB source extraction
     payment_calculations.py     Contract schedule and adjustment calculations
   management/commands/
     fetch_rates.py              Manual/scheduled data refresh
+    monthly_notice.py           Preview or send the monthly notice
     run_scheduler.py            Optional standalone scheduler for local testing
 tests/                          Django, service, UI, and regression tests
 deploy/                         Container entrypoint, deployment helper, Caddy
@@ -109,6 +111,7 @@ All schedules use UTC:
 | Morning snapshot | Monday-Friday 07:00 | Refresh recent rates and notify Telegram |
 | Midday snapshot | Monday-Friday 12:30 | Refresh recent rates and notify Telegram |
 | Safety backfill | Daily 02:00 | Refresh history or mirror locally under OER policy |
+| Monthly notice | Days 1-3, 13:00 | Refresh rates and send this month's payment estimate |
 
 ## Quality baseline
 

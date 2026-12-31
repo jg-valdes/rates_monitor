@@ -38,6 +38,7 @@ All times are UTC:
 | Morning refresh | Monday-Friday 07:00 | Fetch 3 days and send Telegram snapshots |
 | Midday refresh | Monday-Friday 12:30 | Fetch 3 days and send Telegram snapshots |
 | Safety backfill | Daily 02:00 | Fetch 90 days or apply the configured OER fallback |
+| Monthly notice | Days 1-3, 13:00 | Fetch 3 days and send this month's payment estimate |
 
 Jobs coalesce missed executions, allow a one-hour misfire grace period, and
 permit only one instance of each job at a time.
@@ -163,6 +164,13 @@ curl -I http://localhost:8003/login/
 
 ```bash
 docker compose exec web uv run manage.py fetch_rates --days 3
+```
+
+### Monthly notice
+
+```bash
+docker compose exec web uv run manage.py monthly_notice --dry-run  # print it
+docker compose exec web uv run manage.py monthly_notice            # refresh and send it
 ```
 
 ### Django checks

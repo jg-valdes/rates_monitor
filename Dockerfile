@@ -13,6 +13,8 @@ WORKDIR /app
 # Install Python dependencies (cached layer — only rebuilds when lock file changes)
 COPY pyproject.toml uv.lock* ./
 RUN uv sync --frozen --no-dev
+# Keep `uv run` from adding the dev dependencies at build time or on every start
+ENV UV_NO_SYNC=1
 
 # Copy source code
 COPY . .

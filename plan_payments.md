@@ -53,5 +53,7 @@ separate; the latest USD-BRL rate is used only for an informative USD estimate.
 - The contract uses non-desonerado CUB/2006 residential-medium values for Santa
   Catarina and BRL amounts.
 - Assisted imports require confirmation; there is no automatic scheduled save.
-- FX execution, accounting integration, bank fees, and payment alerts remain out
-  of scope until they are deliberately promoted through the product roadmap.
+- FX execution, accounting integration, and bank fees remain out of scope until
+  they are deliberately promoted through the product roadmap.
+- The monthly Telegram notice may estimate with a published but unconfirmed CUB.
+  It labels the value as unconfirmed and never saves it.

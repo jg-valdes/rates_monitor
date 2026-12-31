@@ -30,22 +30,26 @@ _MOMENTUM_EMOJI = {
 }
 
 
-def _send_telegram(message: str) -> bool:
+def send_telegram(message: str) -> bool:
     """
     Send `message` via the Telegram Bot API.
     Returns True on success, False when credentials are not configured.
-    Raises requests.RequestException on network/API errors.
+    Raises requests.RequestException on network/API errors, without the bot token
+    that requests puts in the message as part of the URL.
     """
     token = settings.TELEGRAM_BOT_TOKEN
     chat_id = settings.TELEGRAM_CHAT_ID
     if not token or not chat_id:
         return False
-    resp = requests.post(
-        _TELEGRAM_API.format(token=token),
-        json={"chat_id": chat_id, "text": message, "parse_mode": "Markdown"},
-        timeout=5,
-    )
-    resp.raise_for_status()
+    try:
+        resp = requests.post(
+            _TELEGRAM_API.format(token=token),
+            json={"chat_id": chat_id, "text": message, "parse_mode": "Markdown"},
+            timeout=5,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        raise type(exc)(str(exc).replace(token, "***")) from None
     return True
 
 
@@ -117,7 +121,7 @@ def check_and_send(indicators: dict, decision: dict, config, pair_name: str = ""
     for message in triggered:
         logger.warning("ALERT: %s", message)
         try:
-            _send_telegram(_build_message(indicators, decision, pair_name))
+            send_telegram(_build_message(indicators, decision, pair_name))
         except requests.RequestException as exc:
             logger.error("Error sending Telegram alert for %s: %s", pair_name, exc)
 
@@ -133,7 +137,7 @@ def send_test_alert(indicators: dict, decision: dict, config, pair_name: str) ->
     Raises requests.RequestException on network/API errors.
     """
     message = _build_message(indicators, decision, pair_name)
-    return _send_telegram(message)
+    return send_telegram(message)
 
 
 def send_all_current_alerts() -> dict[str, int]:

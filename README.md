@@ -32,11 +32,14 @@ host as a reverse proxy with automatic HTTPS.
 ```bash
 git clone <repo> /opt/rates-monitor
 cd /opt/rates-monitor
+cp deploy/deploy.template.sh deploy/deploy.sh
 bash deploy/deploy.sh --setup
 ```
 
 The scheduler refreshes all pairs and sends the Telegram snapshot automatically
 at **07:00** and **12:30 UTC on weekdays**, with a daily backfill at **02:00 UTC**.
+On **days 1, 2 and 3 of each month at 13:00 UTC** it also sends the monthly notice:
+refreshed rates plus the estimated amount due this month in BRL, USD and UYU.
 A ready-to-use Caddyfile template is provided at `deploy/Caddyfile`.
 
 → Full guide: [docs/deployment.md](docs/deployment.md)
@@ -69,7 +72,13 @@ Once configured, alerts fire automatically when a monitored condition is met
 a manual snapshot for all pairs at once using the **📤 Enviar** button in the
 nav bar, or test a single pair from its configuration panel.
 
-Each message includes rate, MA30/MA90, deviation vs MA90, momentum, confidence,
+To preview the monthly notice without sending it:
+
+```bash
+uv run manage.py monthly_notice --dry-run
+```
+
+Each alert includes rate, MA30/MA90, deviation vs MA90, momentum, confidence,
 and suggested allocation — all formatted with emoji in Telegram Markdown.
 
 → Setup instructions: [docs/user-guide.md#alerts](docs/user-guide.md)

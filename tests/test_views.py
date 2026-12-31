@@ -7,6 +7,7 @@ import pytest
 from django.urls import reverse
 
 from rates.models import CurrencyPair, PairConfig, Purchase
+from rates.views import LOGIN_MAX_FAILURES
 from tests.factories import (
     CurrencyPairFactory,
     ExchangeRateFactory,
@@ -57,6 +58,32 @@ class TestLoginView:
         settings.ACCESS_PASSCODE = "secret"
         resp = client.post(reverse("rates:login"), {"passcode": "anything"})
         assert resp.status_code == 200  # stays on login page
+
+    @pytest.mark.parametrize("next_url", ["https://evil.example", "//evil.example"])
+    def test_does_not_redirect_to_another_site(self, client, settings, next_url):
+        settings.ACCESS_PASSCODE = "correct"
+        url = reverse("rates:login") + f"?next={next_url}"
+        resp = client.post(url, {"passcode": "correct"})
+        assert resp["Location"] == "/"
+
+    def test_non_ascii_passcode_is_compared(self, client, settings):
+        settings.ACCESS_PASSCODE = "contraseña"
+        assert client.post(reverse("rates:login"), {"passcode": "ñ"}).status_code == 200
+        assert client.post(reverse("rates:login"), {"passcode": "contraseña"}).status_code == 302
+
+    def test_repeated_failures_lock_only_that_client(self, client, settings):
+        settings.ACCESS_PASSCODE = "correct"
+        url = reverse("rates:login")
+        attacker = {"X-Forwarded-For": "203.0.113.5"}
+        for _ in range(LOGIN_MAX_FAILURES):
+            assert client.post(url, {"passcode": "x"}, headers=attacker).status_code == 200
+
+        locked = client.post(url, {"passcode": "correct"}, headers=attacker)
+        assert locked.status_code == 429
+        assert "Demasiados intentos" in locked.content.decode()
+
+        owner = {"X-Forwarded-For": "198.51.100.7"}
+        assert client.post(url, {"passcode": "correct"}, headers=owner).status_code == 302
 
 
 @pytest.mark.django_db

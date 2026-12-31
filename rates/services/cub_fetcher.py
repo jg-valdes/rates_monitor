@@ -322,7 +322,7 @@ def _fetch_html(url: str, *, bypass_cache: bool = False) -> str:
     return response.text
 
 
-def _fetch_current_cub(
+def fetch_current_cub(
     current_url: str | None, sheet_url: str | None, today: datetime.date
 ) -> list[CubPreview]:
     """Prefer the Google Sheet; use the monthly card when it fails or lags."""
@@ -354,7 +354,7 @@ def fetch_cub_history(
     today: datetime.date | None = None,
 ) -> list[CubPreview]:
     history = parse_cub_history(_fetch_html(url), source_url=url)
-    current = _fetch_current_cub(current_url, sheet_url, today or datetime.date.today())
+    current = fetch_current_cub(current_url, sheet_url, today or datetime.date.today())
     combined = {item.applicable_month: item for item in history}
     # Later sources are fallbacks, so they never replace a month already found.
     for item in reversed(current):

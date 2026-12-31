@@ -15,7 +15,7 @@ services:
       # Bound to localhost only so the port is not exposed directly to the
       # internet. A reverse proxy (e.g. Caddy) running on the host reaches
       # the app at localhost:8003.
-      - "8003:8000"
+      - "127.0.0.1:8003:8000"
     healthcheck:
       test:
         - CMD

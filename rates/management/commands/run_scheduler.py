@@ -15,7 +15,10 @@ class Command(BaseCommand):
 
         configure_scheduler(scheduler)
 
-        self.stdout.write("Scheduler started. Jobs: weekday 07:00, weekday 12:30, daily 02:00 UTC.")
+        self.stdout.write(
+            "Scheduler started. Jobs: weekday 07:00 and 12:30, daily 02:00, "
+            "days 1-3 at 13:00 (UTC)."
+        )
         try:
             scheduler.start()
         except KeyboardInterrupt, SystemExit:
