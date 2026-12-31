@@ -323,6 +323,12 @@ Gunicorn worker. It refreshes all pairs and sends the same Telegram snapshot as
 the **📤 Enviar** button at 07:00 and 12:30 UTC, Monday through Friday. A 90-day
 safety backfill runs every day at 02:00 UTC.
 
+On days 1, 2 and 3 of each month, at 13:00 UTC (10:00 in São Paulo), it refreshes the
+rates and sends one message with what is due that month in BRL, USD and UYU. If the
+month's CUB is published but you have not confirmed it in Vivienda, the estimate uses
+it and says so. If it is not published yet, the estimate uses the latest stored CUB,
+and the next day's message picks up the new one.
+
 For local testing, run the scheduler in its own terminal:
 
 ```bash

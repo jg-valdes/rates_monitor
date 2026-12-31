@@ -258,8 +258,9 @@ def send_test_alert(indicators, decision, config, pair_name: str) -> bool:
 - Sends via the Telegram Bot API (`sendMessage`) using `TELEGRAM_BOT_TOKEN` and
   `TELEGRAM_CHAT_ID` from settings. Both must be set; if either is empty, sending
   is skipped silently (returns `False`).
+- `send_telegram` — hides the bot token in any error it raises.
 - `check_and_send` — evaluates three conditions (strong-buy signal, deviation
-  threshold, rate threshold) and calls `_send_telegram` for each triggered one.
+  threshold, rate threshold) and calls `send_telegram` for each triggered one.
   Network errors are logged but never re-raised, so they cannot interrupt the
   scheduled refresh flow.
 - `send_test_alert` — sends the same message format as production alerts using
@@ -289,7 +290,7 @@ set:
 3. If the cookie is missing or expired → redirects to `/login/?next=<path>`.
 
 The passcode comparison in `login_view` uses `hmac.compare_digest` (constant-time,
-safe against timing attacks). The signed token uses Django's `SECRET_KEY` — no
+safe against timing attacks). Ten failed attempts from one IP block it for 15 minutes. The signed token uses Django's `SECRET_KEY` — no
 additional database table is needed.
 
 ```python
@@ -538,9 +539,10 @@ in `settings.py`.
 | `CUB_CURRENT_SOURCE_URL` | Sinduscon Florianópolis monthly CUB page | Current "Residencial Médio" value, used when the sheet fails or lags behind the current month. |
 | `DATA_DIR` | *(project root)* | Directory for `db.sqlite3`. Docker Compose sets this to `/app/data`. |
 
-When `DEBUG=False`, Django automatically sets `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`
-(1 year), `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, and `SECURE_CONTENT_TYPE_NOSNIFF`.
-These do not need env vars.
+When `DEBUG=False`, `settings.py` refuses to start with the development `SECRET_KEY`, marks
+the session and CSRF cookies as secure, trusts Caddy's `X-Forwarded-Proto`, and always
+allows `localhost` for the container health check. HTTPS redirects come from Caddy. HSTS
+is off until you enable it in the Caddyfile.
 
 Example `.env` for production:
 

@@ -84,7 +84,7 @@ The following are not accidental gaps in the personal release:
 - automated money movement or FX execution;
 - accounting or bank integrations;
 - bank-fee calculation;
-- payment reminders and collection workflows;
+- payment reminders beyond the monthly Telegram notice, and collection workflows;
 - multi-tenant billing;
 - PostgreSQL solely for perceived maturity.
 
