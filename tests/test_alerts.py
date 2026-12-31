@@ -1,6 +1,7 @@
 """Tests for rates/services/alerts.py."""
 
 import datetime
+import traceback
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -9,9 +10,9 @@ import requests
 from rates.models import CurrencyPair
 from rates.services.alerts import (
     _build_message,
-    _send_telegram,
     check_and_send,
     send_all_current_alerts,
+    send_telegram,
     send_test_alert,
 )
 from tests.factories import CurrencyPairFactory, ExchangeRateFactory, PairConfigFactory
@@ -89,19 +90,19 @@ class TestBuildMessage:
         assert "🛑" in msg
 
 
-# ── _send_telegram ────────────────────────────────────────────────────────────
+# ── send_telegram ─────────────────────────────────────────────────────────────
 
 
 class TestSendTelegram:
     def test_returns_false_when_no_token(self, settings):
         settings.TELEGRAM_BOT_TOKEN = ""
         settings.TELEGRAM_CHAT_ID = "123"
-        assert _send_telegram("hello") is False
+        assert send_telegram("hello") is False
 
     def test_returns_false_when_no_chat_id(self, settings):
         settings.TELEGRAM_BOT_TOKEN = "tok"
         settings.TELEGRAM_CHAT_ID = ""
-        assert _send_telegram("hello") is False
+        assert send_telegram("hello") is False
 
     def test_posts_to_telegram(self, settings):
         settings.TELEGRAM_BOT_TOKEN = "mytoken"
@@ -109,7 +110,7 @@ class TestSendTelegram:
         mock_resp = MagicMock()
         mock_resp.raise_for_status = MagicMock()
         with patch("rates.services.alerts.requests.post", return_value=mock_resp) as mock_post:
-            result = _send_telegram("hello")
+            result = send_telegram("hello")
         assert result is True
         url = mock_post.call_args[0][0]
         assert "mytoken" in url
@@ -124,7 +125,7 @@ class TestSendTelegram:
             "rates.services.alerts.requests.post", side_effect=requests.RequestException("timeout")
         ):
             with pytest.raises(requests.RequestException):
-                _send_telegram("hello")
+                send_telegram("hello")
 
     def test_raises_on_http_error(self, settings):
         settings.TELEGRAM_BOT_TOKEN = "tok"
@@ -133,7 +134,17 @@ class TestSendTelegram:
         mock_resp.raise_for_status.side_effect = requests.HTTPError("401")
         with patch("rates.services.alerts.requests.post", return_value=mock_resp):
             with pytest.raises(requests.HTTPError):
-                _send_telegram("hello")
+                send_telegram("hello")
+
+    def test_errors_do_not_expose_the_bot_token(self, settings):
+        settings.TELEGRAM_BOT_TOKEN = "123:secret"
+        settings.TELEGRAM_CHAT_ID = "999"
+        error = requests.ConnectionError("failed: /bot123:secret/sendMessage")
+        with patch("rates.services.alerts.requests.post", side_effect=error):
+            with pytest.raises(requests.ConnectionError) as raised:
+                send_telegram("hello")
+        assert str(raised.value) == "failed: /bot***/sendMessage"
+        assert "secret" not in "".join(traceback.format_exception(raised.value))
 
 
 # ── check_and_send ────────────────────────────────────────────────────────────
@@ -141,7 +152,7 @@ class TestSendTelegram:
 
 class TestCheckAndSend:
     def _send_patch(self, ok=True):
-        return patch("rates.services.alerts._send_telegram", return_value=ok)
+        return patch("rates.services.alerts.send_telegram", return_value=ok)
 
     def test_no_triggers_returns_empty(self):
         with self._send_patch():
@@ -202,7 +213,7 @@ class TestCheckAndSend:
     def test_telegram_error_is_logged_not_raised(self):
         cfg = _config(alert_on_strong_buy=True)
         with patch(
-            "rates.services.alerts._send_telegram", side_effect=requests.RequestException("timeout")
+            "rates.services.alerts.send_telegram", side_effect=requests.RequestException("timeout")
         ):
             # Should not raise
             result = check_and_send(_indicators(), _decision(signal="STRONG BUY"), cfg, "X")

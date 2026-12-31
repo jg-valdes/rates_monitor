@@ -1,16 +1,23 @@
 from pathlib import Path
 
 from decouple import Csv, config
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config("SECRET_KEY", default="dev-only-key-change-this-for-production-xk2p9mq7vc")
+_DEV_SECRET_KEY = "dev-only-key-change-this-for-production-xk2p9mq7vc"
+SECRET_KEY = config("SECRET_KEY", default=_DEV_SECRET_KEY)
 DEBUG = config("DEBUG", default=True, cast=bool)
+
+# The dev key is public in the repository: anyone could sign a valid access cookie.
+if not DEBUG and SECRET_KEY in ("", _DEV_SECRET_KEY):
+    raise ImproperlyConfigured("Define SECRET_KEY en .env antes de usar DEBUG=False.")
 
 if DEBUG:
     ALLOWED_HOSTS = ["*"]
 else:
-    ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="", cast=Csv())
+    # localhost is always allowed because the container health check uses it.
+    ALLOWED_HOSTS = [*config("ALLOWED_HOSTS", default="", cast=Csv()), "localhost", "127.0.0.1"]
 
 if not DEBUG:
 
@@ -24,6 +31,11 @@ if not DEBUG:
         return result
 
     CSRF_TRUSTED_ORIGINS = _origins("CSRF_TRUSTED_ORIGINS_EXTRA")
+
+    # Caddy terminates TLS and redirects HTTP, so Django only needs to trust its header.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # Set this in .env to enable the passcode gate. Leave empty to disable in dev.
 ACCESS_PASSCODE = config("ACCESS_PASSCODE", default="")

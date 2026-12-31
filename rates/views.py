@@ -4,9 +4,11 @@ import logging
 
 from django.conf import settings
 from django.core import signing
+from django.core.cache import cache
 from django.db.models import Count, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 
 from rates.models import CurrencyPair, ExchangeRate, PairConfig, Purchase
@@ -24,13 +26,38 @@ logger = logging.getLogger(__name__)
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
 
+LOGIN_MAX_FAILURES = 10
+LOGIN_LOCK_SECONDS = 15 * 60
+
+
+def _login_failures_key(request):
+    # Caddy sets X-Forwarded-For to the real client; the port is only on localhost.
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    client_ip = forwarded.split(",")[-1].strip() or request.META.get("REMOTE_ADDR", "")
+    return f"login-failures:{client_ip}"
+
+
+def _safe_next_url(request):
+    next_url = request.GET.get("next", "/")
+    if url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return next_url
+    return "/"
+
+
 def login_view(request):
     if request.method == "POST":
+        failures_key = _login_failures_key(request)
+        # In-memory cache: enough because production runs a single worker.
+        if cache.get(failures_key, 0) >= LOGIN_MAX_FAILURES:
+            return render(request, "rates/login.html", {"locked": True}, status=429)
         submitted = request.POST.get("passcode", "")
         expected = getattr(settings, "ACCESS_PASSCODE", "")
-        if expected and hmac.compare_digest(submitted, expected):
+        if expected and hmac.compare_digest(submitted.encode(), expected.encode()):
+            cache.delete(failures_key)
             token = signing.dumps("ok")
-            response = redirect(request.GET.get("next", "/"))
+            response = redirect(_safe_next_url(request))
             response.set_cookie(
                 "rm_access",
                 token,
@@ -40,6 +67,8 @@ def login_view(request):
                 secure=not settings.DEBUG,
             )
             return response
+        cache.add(failures_key, 0, LOGIN_LOCK_SECONDS)
+        cache.incr(failures_key)
         return render(request, "rates/login.html", {"error": True})
     return render(request, "rates/login.html", {})
 

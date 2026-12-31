@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from django.conf import settings
 from django.core import signing
 from django.shortcuts import redirect
@@ -30,5 +32,5 @@ class PasscodeMiddleware:
             except signing.BadSignature, signing.SignatureExpired:
                 pass
 
-        next_url = request.get_full_path()
+        next_url = quote(request.get_full_path())
         return redirect(f"/login/?next={next_url}")

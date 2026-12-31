@@ -3,7 +3,7 @@ import logging
 import requests
 from django.conf import settings
 
-from rates.services.oer_fetcher import BASE_URL, OERError
+from rates.services.oer_fetcher import BASE_URL, OERError, network_error
 from rates.services.oer_quota import get_quota_status
 
 logger = logging.getLogger(__name__)
@@ -22,7 +22,7 @@ def fetch_usage_summary() -> dict:
             timeout=10,
         )
     except requests.RequestException as exc:
-        raise OERError(f"Network error: {exc}") from exc
+        raise network_error(exc) from None
 
     if not resp.ok:
         raise OERError(f"HTTP {resp.status_code}: {resp.text[:200]}")
