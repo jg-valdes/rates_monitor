@@ -33,9 +33,9 @@ class TestComputeMa:
         values = [1.0] * 70 + [10.0] * 30
         assert compute_ma(values, 30) == pytest.approx(10.0, rel=1e-4)
 
-    def test_returns_rounded(self):
+    def test_rounds_to_six_decimals(self):
         result = compute_ma([1.111111, 2.222222, 3.333333], 3)
-        assert result == round(sum([1.111111, 2.222222, 3.333333]) / 3, 4)
+        assert result == round(sum([1.111111, 2.222222, 3.333333]) / 3, 6)
 
 
 class TestComputeDeviation:

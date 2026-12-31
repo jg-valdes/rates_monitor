@@ -137,3 +137,12 @@ class TestFetchAndStore:
             fetch_and_store(pair, days=1)
             fetch_and_store(pair, days=1)
         assert ExchangeRate.objects.filter(pair=pair).count() == 1
+
+
+@pytest.mark.django_db
+def test_small_rates_keep_the_precision_of_the_source():
+    pair = CurrencyPairFactory(code="UYU-USD")
+    records = [_record(bid="0.0233638")]
+    with patch("rates.services.fetcher.requests.get", return_value=_mock_response(records)):
+        fetch_and_store(pair, days=1)
+    assert ExchangeRate.objects.get(pair=pair).rate == 0.023364

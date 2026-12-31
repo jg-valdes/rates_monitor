@@ -10,7 +10,7 @@ def compute_ma(values: list[float], window: int) -> float | None:
     """Moving average over the last `window` values. None if insufficient data."""
     if not values:
         return None
-    return round(mean(values[-window:]), 4)
+    return round(mean(values[-window:]), 6)
 
 
 def compute_deviation(rate: float, ma90: float) -> float:
@@ -41,7 +41,7 @@ def compute_volatility(values: list[float], window: int = 14) -> float:
         return 0.0
     recent = values[-(window + 1) :]
     changes = [abs(recent[i] - recent[i - 1]) for i in range(1, len(recent))]
-    return round(mean(changes), 4) if changes else 0.0
+    return round(mean(changes), 6) if changes else 0.0
 
 
 def compute_rolling_ma(values: list[float], window: int) -> list[float | None]:
@@ -51,7 +51,7 @@ def compute_rolling_ma(values: list[float], window: int) -> list[float | None]:
         if i < window - 1:
             result.append(None)
         else:
-            result.append(round(mean(values[i - window + 1 : i + 1]), 4))
+            result.append(round(mean(values[i - window + 1 : i + 1]), 6))
     return result
 
 
@@ -74,7 +74,7 @@ def compute_all(rates_list) -> dict | None:
     volatility = compute_volatility(values)
 
     return {
-        "current_rate": round(current, 4),
+        "current_rate": round(current, 6),
         "current_date": rates_list[-1].date,
         "ma30": ma30,
         "ma90": ma90,

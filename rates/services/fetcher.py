@@ -94,7 +94,7 @@ def fetch_and_store(pair, days: int = 90) -> tuple[int, int]:
                 rate_date = date.fromisoformat(rec["create_date"][:10])
             else:
                 rate_date = date.fromtimestamp(int(rec["timestamp"]))
-            rate_value = round(float(rec["bid"]), 4)
+            rate_value = round(float(rec["bid"]), 6)
             high = float(rec["high"]) if rec.get("high") else None
             low = float(rec["low"]) if rec.get("low") else None
         except (KeyError, ValueError) as exc:
